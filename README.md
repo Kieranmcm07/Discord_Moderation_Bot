@@ -210,6 +210,7 @@ GitHub project page.
   - Server Members Intent
   - Message Content Intent
 - FFmpeg on your system path if you want to use the music commands
+- Deno for YouTube's JavaScript challenges (installed by `requirements.txt`)
 - Optional Spotify developer app credentials if you want `,play` to accept
   Spotify track, album, and playlist links
 

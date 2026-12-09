@@ -41,20 +41,16 @@ from config import (
 from utils.errors import SafeView
 
 YTDL_FORMAT_OPTIONS = {
-    # YouTube format 18 is progressive (audio and video in one HTTP stream),
-    # avoiding the intermittently forbidden DASH audio URLs seen from Music.
-    # Other extractors, and videos without format 18, use the normal fallbacks.
-    "format": "18/bestaudio/best",
+    # Prefer HLS audio: some YouTube DASH URLs resolve but FFmpeg gets 403.
+    # Keep progressive and generic fallbacks for videos without HLS audio.
+    "format": "bestaudio[protocol^=m3u8]/18/bestaudio/best",
     "noplaylist": True,
     "quiet": True,
     "no_warnings": True,
     "default_search": "ytsearch1",
     "source_address": "0.0.0.0",
-    # The default Android VR client can return signed DASH URLs that
-    # intermittently fail with HTTP 403 when FFmpeg opens them. The regular
-    # Android client exposes a progressive stream that is much more reliable
-    # for voice playback, including music.youtube.com links.
-    "extractor_args": {"youtube": {"player_client": ["android"]}},
+    # Use yt-dlp's maintained default clients; forcing Android can return
+    # no playable URLs when YouTube serves SABR-only responses.
 }
 
 YTDL_PLAYLIST_OPTIONS = {

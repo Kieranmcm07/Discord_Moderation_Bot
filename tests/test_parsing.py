@@ -7,6 +7,7 @@ from datetime import datetime, timezone
 from types import SimpleNamespace
 
 import discord
+import yt_dlp
 
 from cogs.invite_logger import invite_uses
 from cogs.moderation import build_chatlog_text, parse_duration
@@ -239,12 +240,22 @@ class YouTubePlaylistParsingTests(unittest.TestCase):
 
 
 class YouTubePlaybackRegressionTests(unittest.TestCase):
-    def test_youtube_uses_reliable_android_player_client(self):
-        self.assertEqual(
-            YTDL_FORMAT_OPTIONS["extractor_args"]["youtube"]["player_client"],
-            ["android"],
-        )
-        self.assertEqual(YTDL_FORMAT_OPTIONS["format"], "18/bestaudio/best")
+    def test_youtube_uses_maintained_default_clients(self):
+        youtube_options = YTDL_FORMAT_OPTIONS.get("extractor_args", {}).get("youtube", {})
+        self.assertNotIn("player_client", youtube_options)
+
+    def test_audio_selection_prefers_hls_and_keeps_fallbacks(self):
+        formats = [
+            {"format_id": "hls", "protocol": "m3u8_native", "vcodec": "none", "acodec": "aac", "url": "https://example.com/audio.m3u8"},
+            {"format_id": "18", "protocol": "https", "vcodec": "h264", "acodec": "aac", "url": "https://example.com/video.mp4"},
+            {"format_id": "dash", "protocol": "https", "vcodec": "none", "acodec": "opus", "url": "https://example.com/audio.webm"},
+        ]
+        with yt_dlp.YoutubeDL(YTDL_FORMAT_OPTIONS) as extractor:
+            select = extractor.build_format_selector(YTDL_FORMAT_OPTIONS["format"])
+            for available, expected in [(formats, "hls"), (formats[1:], "18"), (formats[2:], "dash"), (formats[1:2], "18")]:
+                with self.subTest(expected=expected):
+                    selected = list(select({"formats": available, "has_merged_format": True, "incomplete_formats": False}))
+                    self.assertEqual(selected[0]["format_id"], expected)
 
     def test_ffmpeg_uses_same_ipv4_family_as_extractor(self):
         self.assertIn("-local_addr 0.0.0.0", FFMPEG_OPTIONS["before_options"])
